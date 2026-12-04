@@ -19,7 +19,7 @@
   form-action 'none'">
 <meta name="theme-color" content="#111418">
 <title>Vinted Workflow</title>
-<link rel="stylesheet" href="app.css?v=0.14.1">
+<link rel="stylesheet" href="app.css?v=0.14.2">
 </head>
 <body>
 
@@ -157,6 +157,7 @@
     <ul id="session-list" class="session-list"></ul>
   </div>
   <button id="btn-bala-terminada" class="btn wide secondary hidden">✅ BALA TERMINADA</button>
+  <button id="btn-bala-reabrir" class="btn wide secondary hidden">🔓 VOLVER A ABRIR LA BALA</button>
 
   </div>
   <details class="more" id="more">
@@ -345,7 +346,7 @@
 </section>
 
 <section id="screen-terminada" class="screen">
-  <header class="home-header"><h1>¿Bala terminada?</h1></header>
+  <header class="home-header"><h1>¿Cerrar la bala?</h1></header>
   <div class="card"><div class="label">Bala</div><div id="term-bala" class="bala-name"></div><div id="term-meta" class="muted small"></div></div>
   <div class="card">
     <div class="label">Prendas procesadas</div>
@@ -355,7 +356,7 @@
   <p id="term-msg" class="hint"></p>
   <div class="btn-row big">
     <button id="btn-term-cancel" class="btn secondary">CANCELAR</button>
-    <button id="btn-term-ok" class="btn primary" disabled>SÍ, TERMINADA</button>
+    <button id="btn-term-ok" class="btn primary" disabled>SÍ, CERRAR LA BALA</button>
   </div>
 </section>
 
@@ -489,6 +490,6 @@
 </div>
 
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="bundle.js?v=0.14.1"></script>
+<script type="module" src="bundle.js?v=0.14.2"></script>
 </body>
 </html>
