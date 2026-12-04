@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' https://accounts.google.com/gsi/client https://apis.google.com;
+  style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style;
+  connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com https://apis.google.com;
+  frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com;
+  img-src 'self' blob: data: https:;
+  media-src 'self' blob:;
+  object-src 'none';
+  base-uri 'none';
+  form-action 'none'">
+<meta name="theme-color" content="#111418">
+<title>Vinted Workflow</title>
+<link rel="stylesheet" href="app.css?v=0.14.1">
+</head>
+<body>
+
+<button id="project-bar" class="project-bar hidden" aria-label="Proyecto activo (tocar para cambiar)">
+  <span class="pdot"></span><span id="project-name"></span>
+  <span id="bala-pill" class="bala-pill hidden"></span>
+  <span id="pending-count" class="pending-count hidden"></span>
+</button>
+
+<section id="screen-project" class="screen">
+  <header class="home-header"><h1>¿En qué proyecto trabajas?</h1><p class="muted">Cada proyecto guarda sus prendas en su propia carpeta de Drive.</p></header>
+  <div id="project-list" class="project-list"></div>
+</section>
+
+<section id="screen-home" class="screen active">
+  <header class="home-header"><h1>Vinted Workflow</h1></header>
+
+  <div class="card warn hidden" id="env-warning"></div>
+
+  <div class="card warn hidden" id="resume-card">
+    <div class="label">Sesión sin terminar</div>
+    <div id="resume-info" class="value"></div>
+    <div class="btn-row">
+      <button id="btn-resume" class="btn primary">REANUDAR</button>
+      <button id="btn-finish-old" class="btn secondary">TERMINAR Y GUARDAR</button>
+    </div>
+  </div>
+
+  <div id="aviso-drive" class="card aviso-drive hidden" role="alert">
+    <div id="aviso-drive-titulo" class="aviso-titulo"></div>
+    <p id="aviso-drive-txt"></p>
+    <p class="aviso-n">⏳ <b id="aviso-drive-n">0</b> pendiente(s) de subir, guardadas en este móvil</p>
+    <button id="aviso-drive-reintentar" class="btn wide primary">Reintentar</button>
+  </div>
+  <div id="sin-acceso" class="card warn sin-acceso hidden">
+    <div class="aviso-titulo">🔒 Acceso a la app</div>
+    <p id="sin-acceso-msg"></p>
+    <button id="btn-acceso-hoja" class="btn wide primary hidden">Conectar la hoja (solo una vez)</button>
+    <button id="btn-acceso-otra" class="btn wide secondary hidden">Volver a comprobar</button>
+  </div>
+  <button class="drive-alert hidden" disabled></button>
+  <nav class="tabs bottom-nav" role="tablist">
+    <button class="tab on" data-tab="prendas" role="tab"><span class="ico">👕</span>Prendas</button>
+    <button class="tab" data-tab="mantenimiento" role="tab"><span class="ico">🧺</span>Mantenimiento <span id="mant-count" class="tab-count hidden"></span></button>
+    <button class="tab" data-tab="resubir" role="tab"><span class="ico">🔁</span>Para resubir <span id="resubir-count" class="tab-count hidden"></span></button>
+    <button class="tab" data-tab="envios" role="tab"><span class="ico">📦</span>Envíos <span id="envios-count" class="tab-count hidden"></span></button>
+  </nav>
+
+  <div id="tab-envios" class="hidden">
+    <div class="subtabs" role="tablist">
+      <button class="subtab on" data-sub="emp">Empaquetar <b id="cnt-emp"></b></button>
+      <button class="subtab" data-sub="ent">Entregar <b id="cnt-ent"></b></button>
+      <button class="subtab" data-sub="mov">Últimos</button>
+    </div>
+    <div class="resubir-head">
+      <div class="grow"><div class="label">Leída de la hoja</div><div id="env-date">—</div></div>
+      <button id="btn-env-reload" class="btn secondary">⟳ Recargar</button>
+    </div>
+    <p id="env-msg" class="muted center hidden"></p>
+    <button id="btn-env-pick" class="btn wide primary hidden">Conectar la hoja (solo una vez)</button>
+    <p id="env-queue" class="hint hidden"></p>
+    <ul id="env-emp" class="env-cards"></ul>
+    <div id="env-ent" class="hidden">
+      <div class="label">Elige el punto de entrega</div>
+      <div id="punto-chips" class="punto-grid"></div>
+      <ul id="env-ent-list" class="env-cards"></ul>
+    </div>
+    <ul id="env-mov" class="mov-list hidden"></ul>
+  </div>
+
+  <div id="tab-mantenimiento" class="hidden">
+    <div class="resubir-head">
+      <div class="grow"><div class="label">Leída de la hoja</div><div id="mant-date">—</div></div>
+      <button id="btn-mant-reload" class="btn secondary">⟳ Recargar</button>
+    </div>
+    <div id="mant-chips" class="chips"></div>
+    <div id="mant-filtros" class="mant-filtros hidden">
+      <select id="mant-bala" class="select" aria-label="Bala"></select>
+      <select id="mant-persona" class="select" aria-label="Persona"></select>
+    </div>
+    <p id="mant-msg" class="muted center hidden"></p>
+    <button id="btn-mant-pick" class="btn wide primary hidden">Conectar la hoja (solo una vez)</button>
+    <ul id="mant-list" class="mant-cards"></ul>
+    <div id="mant-bar" class="mant-bar hidden">
+      <span id="mant-sel-n" class="grow"></span>
+      <button id="btn-mant-clear" class="link-btn">Quitar</button>
+      <button id="btn-mant-lista" class="btn primary">✅ YA ESTÁ LISTA</button>
+    </div>
+  </div>
+
+  <div id="tab-resubir" class="hidden">
+    <div class="resubir-head">
+      <div class="grow"><div class="label">Leída de la hoja</div><div id="resubir-date">—</div></div>
+      <button id="btn-resubir-reload" class="btn secondary">⟳ Recargar</button>
+    </div>
+    <div id="resubir-vista" class="seg hidden" role="group" aria-label="Qué prendas">
+      <button data-v="mias" class="on" aria-pressed="true">Mías</button><button data-v="todas" aria-pressed="false">Todas</button>
+    </div>
+    <input id="resubir-q" class="search" type="search" placeholder="Buscar por marca, prenda o cuenta" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div id="resubir-chips" class="chips"></div>
+    <p id="resubir-msg" class="muted center hidden"></p>
+    <button id="btn-resubir-pick" class="btn wide primary hidden">Conectar la lista (solo una vez)</button>
+    <div id="resubir-arr-sec" class="hidden">
+      <div class="sec-title">🔧 Arregladas para resubir (<span id="resubir-arr-n">0</span>)</div>
+      <ul id="resubir-arr" class="mant-cards"></ul>
+    </div>
+    <div id="resubir-pub-title" class="sec-title hidden">📅 Publicadas hace 10 días o más</div>
+    <ul id="resubir-list" class="resubir-cards"></ul>
+  </div>
+
+  <div id="tab-prendas">
+  <div id="bala-card" class="card bala-card hidden">
+    <div class="grow"><div class="label">Bala</div><div id="bala-name" class="bala-name"></div><div id="bala-meta" class="muted small"></div></div>
+    <button id="btn-bala-cambiar" class="btn secondary">Cambiar</button>
+  </div>
+  <button id="btn-prenda" class="btn huge primary">SUBIR PRENDA NUEVA</button>
+  <p class="hint hidden" id="prenda-hint"></p>
+  <button id="btn-prenda-new" class="link-btn hidden center-block">o empezar otra prenda nueva</button>
+  <p class="hint">Para resubir, toca la prenda en la pestaña «Para resubir».</p>
+  <div id="draft-card" class="card warn hidden">
+    <div class="label">Prendas a medias (sin guardar)</div>
+    <ul id="draft-list" class="session-list"></ul>
+  </div>
+
+  <div class="status-row" id="status-row">
+    <div class="grow">
+      <div id="auth-status">Cargando…</div>
+      <div id="home-sync" class="muted"></div>
+    </div>
+    <button id="btn-login" class="btn secondary hidden">Entrar con Google</button>
+  </div>
+
+  <div id="list-card" class="hidden">
+    <div class="label">Prendas</div>
+    <ul id="session-list" class="session-list"></ul>
+  </div>
+  <button id="btn-bala-terminada" class="btn wide secondary hidden">✅ BALA TERMINADA</button>
+
+  </div>
+  <details class="more" id="more">
+    <summary>Más</summary>
+    <button id="btn-subidas" class="btn wide secondary hidden">📊 Subidas por persona y día</button>
+    <button id="btn-logout" class="btn wide secondary hidden">Cambiar de cuenta de Google</button>
+
+    <details class="card small" id="session-mode">
+      <summary>Sesión continua (cámara y audio a la vez)</summary>
+      <button id="btn-start" class="btn wide primary" disabled>EMPEZAR SESIÓN CONTINUA</button>
+      <p class="hint" id="start-hint"></p>
+      <div class="label top">Fotos</div>
+      <label class="opt"><input type="radio" name="photomode" value="auto" checked> Automático</label>
+      <label class="opt"><input type="radio" name="photomode" value="frame"> Fotograma de la vista previa</label>
+      <div class="label top">Calidad</div>
+      <label class="opt"><input type="radio" name="quality" value="high" checked> Alta (4K)</label>
+      <label class="opt"><input type="radio" name="quality" value="normal"> Normal (1080p)</label>
+      <div class="label top">Cámara</div>
+      <select id="camera-select" class="select"><option value="">Trasera (automática)</option></select>
+      <p class="muted hidden" id="camera-hint"></p>
+    </details>
+
+    <details class="card small" id="settings">
+      <summary>Ajustes</summary>
+      <div class="label top">Formato del audio</div>
+      <label class="opt"><input type="radio" name="audiofmt" value="mp4" checked> M4A (recomendado)</label>
+      <label class="opt"><input type="radio" name="audiofmt" value="webm"> WebM</label>
+      <div class="label top">Este dispositivo</div>
+      <p class="muted" id="caps-info"></p>
+    </details>
+    <p class="muted small center" id="app-version"></p>
+  </details>
+</section>
+
+<section id="screen-subidas" class="screen">
+  <header class="gal-header"><button id="btn-subidas-back" class="btn secondary">← Inicio</button><span>Subidas por persona y día</span></header>
+  <div class="resubir-head">
+    <div class="grow"><div class="label">Leída de la hoja («Movimientos prenda»)</div><div id="subidas-date">—</div></div>
+    <button id="btn-subidas-reload" class="btn secondary">⟳ Recargar</button>
+  </div>
+  <p id="subidas-msg" class="muted center hidden"></p>
+  <div id="subidas-tabla"></div>
+  <p class="hint">Nuevas = altas de prenda (Publicar, Mantenimiento, Fuera de venta). Resubidas = prendas resubidas con fotos nuevas.</p>
+</section>
+
+<section id="screen-session" class="screen">
+  <video id="preview" playsinline autoplay muted></video>
+  <div class="flash" id="flash"></div>
+
+  <div class="topbar">
+    <div class="pill rec" id="rec-pill"><span class="dot"></span><span class="rec-label">REC</span><span id="timer">00:00:00</span></div>
+    <div class="pill" id="mic-pill"><span aria-hidden="true">🎙</span><span class="meter"><span id="meter-bar"></span></span></div>
+    <button class="pill" id="sync-pill" aria-label="Estado de la subida">☁︎ <span id="sync-count">0</span></button>
+  </div>
+
+  <div class="sidebar">
+    <button id="btn-zoom" class="round-btn hidden" aria-label="Zoom">1×</button>
+    <button id="btn-torch" class="round-btn hidden" aria-label="Linterna">🔦</button>
+  </div>
+
+  <div class="bottombar">
+    <button id="btn-gallery" class="thumb-btn" aria-label="Galería">
+      <img id="last-thumb" alt="">
+      <span class="badge" id="photo-count">0</span>
+    </button>
+    <button id="btn-photo" class="shutter" aria-label="Hacer foto"><span>HACER FOTO</span></button>
+    <button id="btn-end" class="btn danger end-btn">TERMINAR<br>SESIÓN</button>
+  </div>
+
+  <div class="overlay hidden" id="recover-overlay">
+    <div class="overlay-box">
+      <h2 id="recover-title">Grabación interrumpida</h2>
+      <p id="recover-msg">iOS ha pausado la cámara o el micrófono.</p>
+      <button id="btn-recover" class="btn huge primary">REANUDAR GRABACIÓN</button>
+      <p class="muted small">Todo lo grabado hasta ahora está guardado en el móvil.</p>
+      <button id="btn-recover-end" class="link-btn">Terminar la sesión y guardar</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-prenda" class="screen">
+  <header class="gal-header">
+    <button id="btn-prenda-back" class="btn secondary">← Inicio</button>
+    <span id="prenda-title">Prenda nueva</span>
+  </header>
+  <div id="tipo-badge" class="tipo-badge"></div>
+  <div id="accion-bar" class="accion-bar hidden" role="tablist">
+    <button class="accion-opt on" data-accion="publicar"><span class="ico">📸</span>Publicar</button>
+    <button class="accion-opt" data-accion="mantenimiento"><span class="ico">🧺</span>Mantenimiento</button>
+    <button class="accion-opt" data-accion="fuera"><span class="ico">⛔</span>Fuera de venta</button>
+  </div>
+  <div id="prenda-bala" class="prenda-bala hidden"></div>
+  <button class="drive-alert hidden" disabled></button>
+
+  <div id="resubir-notes" class="hidden">
+    <div id="resubir-medidas" class="medidas"></div>
+    <div id="resubir-obs" class="obs hidden"></div>
+  </div>
+  <div class="card hidden resubir-sel" id="codigo-card">
+    <img id="resubir-sel-img" class="resubir-sel-img" alt="" referrerpolicy="no-referrer">
+    <div class="resubir-sel-txt"><b id="resubir-sel-title"></b><div class="muted" id="resubir-sel-meta"></div></div>
+  </div>
+  <div id="motivos-card" class="card hidden">
+    <div class="label" id="motivos-label">¿Qué necesita?</div>
+    <div id="motivos" class="motivos"></div>
+    <label class="fld" id="nota-fld"><span id="nota-label">Nota (opcional)</span><textarea id="accion-nota" rows="2" maxlength="500" placeholder="Escribe aquí"></textarea></label>
+  </div>
+
+  <div class="card">
+    <div class="label"><span id="fotos-label">Fotos</span> <span id="prenda-photo-count"></span></div>
+    <div id="prenda-grid" class="grid four"></div>
+    <label for="camera-input" class="btn huge secondary" id="btn-pick">📷 HACER FOTO</label>
+    <input type="file" id="camera-input" class="visually-hidden" accept="image/*" capture="environment">
+    <input type="file" id="file-input" class="visually-hidden" accept="image/*" multiple>
+    <div class="btn-row two">
+      <label for="file-input" class="btn secondary" id="btn-library">🖼 Del carrete</label>
+      <button id="btn-clear-photos" class="btn secondary hidden">Borrar todas</button>
+    </div>
+    <p class="hint" id="photo-tip">Toca una foto para hacerla portada, moverla o borrarla.</p>
+  </div>
+
+
+  <div class="card" id="audio-card">
+    <div class="label" id="audio-label">Audio</div>
+    <ul id="audio-list" class="audio-list"></ul>
+    <div class="rec-live hidden" id="rec-live"><span class="dot"></span><span id="rec-time">00:00</span><span class="meter"><span id="rec-meter-bar"></span></span></div>
+    <button id="btn-rec" class="btn huge secondary">🎙 GRABAR AUDIO</button>
+  </div>
+
+  <p class="missing hidden" id="prenda-missing"></p>
+  <button id="btn-save" class="btn huge primary" disabled>GUARDAR PRENDA</button>
+  <p class="center"><button id="btn-discard" class="link-btn">Descartar</button></p>
+</section>
+
+<section id="screen-balas" class="screen">
+  <header class="gal-header">
+    <button id="btn-balas-back" class="btn secondary">← Volver</button>
+    <span>Elegir bala</span>
+  </header>
+  <p id="balas-msg" class="muted center hidden"></p>
+  <div id="balas-list" class="balas-list"></div>
+  <div class="bottom-actions">
+    <button id="btn-bala-usar" class="btn huge primary" disabled>USAR ESTA BALA</button>
+    <button id="btn-lote-nuevo" class="btn wide secondary hidden">+ Lote de compra nuevo (sin factura)</button>
+    <button id="btn-factura" class="btn wide secondary hidden">🧾 Subir factura de un lote de compra</button>
+    <p class="center"><button id="btn-balas-reload" class="link-btn">⟳ Volver a leer la hoja</button></p>
+  </div>
+</section>
+
+<section id="screen-lote" class="screen">
+  <header class="gal-header">
+    <button id="btn-lote-back" class="btn secondary">← Volver</button>
+    <span>Lote de compra nuevo</span>
+  </header>
+  <div class="card">
+    <div class="label">¿Cuántas balas tiene el lote de compra?</div>
+    <div id="lote-n" class="num-grid"></div>
+  </div>
+  <div id="lote-balas"></div>
+  <label class="fld"><span>Nota del lote de compra (opcional)</span><input id="lote-nota" type="text" maxlength="200" autocomplete="off" placeholder="Proveedor, día de compra…"></label>
+  <p class="hint">El número del lote de compra lo pone la app (sin factura todavía). Cuando llegue la factura, la oficina completa nombres, kilos y coste.</p>
+  <button id="btn-lote-guardar" class="btn huge primary" disabled>GUARDAR LOTE DE COMPRA</button>
+</section>
+
+<section id="screen-factura" class="screen">
+  <header class="gal-header">
+    <button id="btn-fac-back" class="btn secondary">← Volver</button>
+    <span>Subir factura</span>
+  </header>
+  <div class="card">
+    <div class="label">¿De qué lote de compra es la factura?</div>
+    <p id="fac-msg" class="muted hidden"></p>
+    <div id="fac-lotes" class="balas-list"></div>
+  </div>
+  <div class="card">
+    <div class="label">La factura (foto o PDF)</div>
+    <label for="fac-camera" class="btn huge secondary">📷 FOTO DE LA FACTURA</label>
+    <input type="file" id="fac-camera" class="visually-hidden" accept="image/*" capture="environment">
+    <label for="fac-file" class="btn wide secondary">📄 Elegir archivo (PDF o foto)</label>
+    <input type="file" id="fac-file" class="visually-hidden" accept="application/pdf,image/*">
+    <p id="fac-elegido" class="muted small">Ningún archivo elegido</p>
+  </div>
+  <p class="hint">Se guarda en el móvil y se sube a Drive (VINTED_WORKFLOW/_FACTURAS_COMPRA). La oficina la empareja con las balas del lote y se la pasa al Gestor.</p>
+  <button id="btn-fac-guardar" class="btn huge primary" disabled>GUARDAR FACTURA</button>
+  <div id="fac-pend-card" class="card hidden"><div class="label">Facturas por subir</div><ul id="fac-pend" class="checks"></ul></div>
+</section>
+
+<section id="screen-terminada" class="screen">
+  <header class="home-header"><h1>¿Bala terminada?</h1></header>
+  <div class="card"><div class="label">Bala</div><div id="term-bala" class="bala-name"></div><div id="term-meta" class="muted small"></div></div>
+  <div class="card">
+    <div class="label">Prendas procesadas</div>
+    <div id="term-total" class="big-num">—</div>
+    <ul id="term-desglose" class="checks"></ul>
+  </div>
+  <p id="term-msg" class="hint"></p>
+  <div class="btn-row big">
+    <button id="btn-term-cancel" class="btn secondary">CANCELAR</button>
+    <button id="btn-term-ok" class="btn primary" disabled>SÍ, TERMINADA</button>
+  </div>
+</section>
+
+<section id="screen-gallery" class="screen">
+  <header class="gal-header">
+    <button id="btn-gal-back" class="btn secondary">← Volver a la cámara</button>
+    <span id="gal-title">Fotos</span>
+  </header>
+  <p class="muted small center">🎙 El audio sigue grabando mientras miras la galería.</p>
+  <div id="gallery-grid" class="grid"></div>
+  <div class="viewer hidden" id="viewer">
+    <img id="viewer-img" alt="">
+    <div class="viewer-info" id="viewer-info"></div>
+    <div class="btn-row">
+      <button id="btn-viewer-close" class="btn secondary">Cerrar</button>
+      <button id="btn-viewer-delete" class="btn danger">Eliminar foto</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-summary" class="screen">
+  <header class="home-header"><h1 id="sum-title">Guardando sesión…</h1><p class="muted" id="sum-progress"></p></header>
+  <div class="card">
+    <dl class="kv" id="sum-kv"></dl>
+  </div>
+  <div class="card">
+    <div class="label">Comprobaciones</div>
+    <ul id="sum-checks" class="checks"></ul>
+  </div>
+  <button id="btn-sum-next" class="btn huge primary hidden">SIGUIENTE PRENDA</button>
+  <button id="btn-sum-retry" class="btn wide primary hidden">Reintentar</button>
+  <a id="btn-sum-drive" class="btn secondary wide hidden" target="_blank" rel="noopener">Abrir carpeta en Drive</a>
+  <details class="card small">
+    <summary>Diagnóstico (incidencias técnicas)</summary>
+    <pre id="sum-incidents"></pre>
+  </details>
+  <button id="btn-sum-home" class="btn secondary wide">Volver al inicio</button>
+</section>
+
+<div class="banner hidden" id="banner"></div>
+
+<div id="entrega" class="entrega hidden">
+  <div class="ent-top">
+    <button id="ent-close" class="ent-x">✕ Salir</button>
+    <b id="ent-punto"></b>
+    <span id="ent-pos"></span>
+  </div>
+  <div id="ent-swipe" class="ent-swipe">
+    <div id="ent-code" class="ent-code"><canvas id="ent-canvas"></canvas></div>
+    <div id="ent-pdf" class="ent-pdf hidden">
+      <div class="ent-pdf-t">🖨️ Etiqueta para imprimir y pegar</div>
+      <a id="ent-pdf-link" class="btn huge secondary" target="_blank" rel="noopener noreferrer">Abrir etiqueta</a>
+    </div>
+    <div class="ent-info">
+      <div id="ent-codigo" class="ent-big"></div>
+      <div id="ent-prenda" class="ent-prenda"></div>
+      <div id="ent-err" class="ent-err hidden"></div>
+    </div>
+  </div>
+  <div class="ent-nav"><button id="ent-prev" class="btn secondary">◀</button><button id="ent-enviado" class="btn huge primary">✅ Enviado</button><button id="ent-next" class="btn secondary">▶</button></div>
+  <button id="ent-quitar" class="link-btn ent-quitar">Quitar de empaquetadas</button>
+  <div id="ent-done" class="ent-done hidden"><div id="ent-done-t"></div><button id="ent-done-ok" class="btn huge primary">Volver</button></div>
+</div>
+
+<div id="undo-bar" class="undo-bar hidden"><span id="undo-txt"></span><button id="undo-btn">DESHACER</button></div>
+
+<div class="overlay hidden" id="photo-sheet">
+  <div class="overlay-box sheet">
+    <img id="sheet-img" alt="">
+    <button id="sheet-portada" class="btn huge primary">⭐ Hacer portada</button>
+    <div class="btn-row"><button id="sheet-left" class="btn secondary">◀ Antes</button><button id="sheet-right" class="btn secondary">Después ▶</button></div>
+    <button id="sheet-del" class="btn wide danger">🗑 Borrar foto</button>
+    <button id="sheet-close" class="btn wide secondary">Cerrar</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="mant-sheet">
+  <div class="overlay-box sheet mant-detail">
+    <img id="ms-img" alt="">
+    <p id="ms-sinfoto" class="muted center hidden">Sin foto todavía (la oficina aún no ha copiado sus fotos).</p>
+    <a id="ms-abrir" class="btn wide secondary hidden" target="_blank" rel="noopener noreferrer">📂 Abrir fotos en Drive</a>
+    <div id="ms-info" class="ms-info"></div>
+    <div id="ms-main">
+      <button id="ms-lista" class="btn huge primary">✅ YA ESTÁ LISTA</button>
+      <button id="ms-fotos" class="btn huge primary hidden">📷 HACER FOTOS</button>
+      <div id="ms-mot-box">
+        <div class="label">Cambiar motivos</div>
+        <div id="ms-motivos" class="motivos"></div>
+        <label class="fld"><span>Nota (obligatoria con «Otro» nuevo)</span><textarea id="ms-nota" rows="2" maxlength="500" placeholder="Escribe aquí"></textarea></label>
+        <button id="ms-motivos-ok" class="btn wide secondary" disabled>Guardar motivos</button>
+      </div>
+      <button id="ms-fuera" class="btn wide secondary">⛔ Pasar a Fuera de venta</button>
+      <button id="ms-volver" class="btn wide primary hidden">↩️ Volver a la venta</button>
+      <button id="ms-pasar" class="btn wide secondary hidden">👤 Pasar a…</button>
+    </div>
+    <div id="ms-fuera-box" class="hidden">
+      <div class="label">Fuera de venta · motivo</div>
+      <div id="ms-fuera-mot" class="motivos single"></div>
+      <label class="fld"><span>Nota (obligatoria con «Otro»)</span><textarea id="ms-fuera-nota" rows="2" maxlength="500" placeholder="Escribe aquí"></textarea></label>
+      <div class="btn-row"><button id="ms-fuera-cancel" class="btn secondary">Cancelar</button><button id="ms-fuera-ok" class="btn primary" disabled>GUARDAR</button></div>
+    </div>
+    <button id="ms-close" class="btn wide secondary">Cerrar</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pasar-sheet">
+  <div class="overlay-box">
+    <p id="pasar-msg" class="big-q"></p>
+    <div id="pasar-personas" class="pasar-personas"></div>
+    <button id="pasar-cancel" class="btn wide secondary">Cancelar</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="lista-ask">
+  <div class="overlay-box">
+    <p id="lista-msg" class="big-q"></p>
+    <p id="lista-sub" class="muted small"></p>
+    <div class="btn-row big"><button id="lista-tarde" class="btn secondary">MÁS TARDE</button><button id="lista-ahora" class="btn primary">AHORA</button></div>
+    <p class="center"><button id="lista-cancel" class="link-btn">Cancelar</button></p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="dialog">
+  <div class="overlay-box">
+    <p id="dialog-msg"></p>
+    <div class="btn-row">
+      <button id="dialog-cancel" class="btn secondary">Cancelar</button>
+      <button id="dialog-ok" class="btn danger">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script type="module" src="bundle.js?v=0.14.1"></script>
+</body>
+</html>
