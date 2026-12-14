@@ -5,7 +5,7 @@
  * - Solo guarda los archivos de la propia app. No guarda nada de Google ni ningún dato de las prendas
  *   (eso está en el almacenamiento de la app y se sube a Drive).
  */
-const VERSION = '0.14.4';
+const VERSION = '0.15.0';
 const CACHE = 'vw-app-' + VERSION;
 const ASSETS = ['./', `./app.css?v=${VERSION}`, `./bundle.js?v=${VERSION}`, `./bwip-js.min.js?v=${VERSION}`];
 
