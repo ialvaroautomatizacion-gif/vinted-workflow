@@ -19,7 +19,7 @@
   form-action 'none'">
 <meta name="theme-color" content="#111418">
 <title>Vinted Workflow</title>
-<link rel="stylesheet" href="app.css?v=0.15.4">
+<link rel="stylesheet" href="app.css?v=0.16.0">
 </head>
 <body>
 
@@ -260,10 +260,11 @@
     <img id="resubir-sel-img" class="resubir-sel-img" alt="" referrerpolicy="no-referrer">
     <div class="resubir-sel-txt"><b id="resubir-sel-title"></b><div class="muted" id="resubir-sel-meta"></div></div>
   </div>
+  <div id="destino-prenda" class="muted small hidden"></div>
   <div id="motivos-card" class="card hidden">
     <div class="label" id="motivos-label">¿Qué necesita?</div>
     <div id="motivos" class="motivos"></div>
-    <label class="fld" id="nota-fld"><span id="nota-label">Nota (opcional)</span><textarea id="accion-nota" rows="2" maxlength="500" placeholder="Escribe aquí"></textarea></label>
+    </div><div class="card hidden" id="nota-prenda"><label class="fld" id="nota-fld"><span id="nota-label">Nota (opcional)</span><textarea id="accion-nota" rows="2" maxlength="500" placeholder="Escribe aquí"></textarea></label>
   </div>
 
   <div class="card">
@@ -492,6 +493,22 @@
 </div>
 
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="bundle.js?v=0.15.4"></script>
+<script type="module" src="bundle.js?v=0.16.0"></script>
+<dialog id="aviso-ficha" aria-labelledby="aviso-titulo" aria-describedby="aviso-texto">
+  <form method="dialog">
+    <div class="aviso-cuerpo">
+      <strong id="aviso-id"></strong>
+      <h2 id="aviso-titulo">Antes de hacer las fotos</h2>
+      <p>Revisa estos detalles de la prenda.</p>
+      <div id="aviso-texto"></div>
+      <p>Si el defecto sigue ahí, haz una foto de cerca. Si se ha corregido, indícalo en el audio.</p>
+    </div>
+    <div class="aviso-pie">
+      <button value="leido" class="btn wide">Lo he leído · Continuar</button>
+      <button value="volver" class="btn wide secondary">Volver sin hacer fotos</button>
+    </div>
+  </form>
+</dialog>
+
 </body>
 </html>
